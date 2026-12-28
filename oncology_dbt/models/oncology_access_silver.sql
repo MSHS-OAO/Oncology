@@ -1,4 +1,43 @@
-with formatted_access as (
+with bronze_eastern as (
+
+    -- Clarity timestamps are stored in UTC in Databricks; Oracle (data_pull_tableau.Rmd)
+    -- uses New York clock time. Convert once here so all date logic below matches Oracle.
+
+    select
+        * except (
+            appt_made_dttm,
+            appt_dttm,
+            appt_canc_dttm,
+            signin_dttm,
+            paged_dttm,
+            checkin_dttm,
+            arvl_list_remove_dttm,
+            roomed_dttm,
+            first_room_assign_dttm,
+            phys_enter_dttm,
+            visit_end_dttm,
+            checkout_dttm,
+            birth_date
+        ),
+
+        from_utc_timestamp(appt_made_dttm, '{{ var("oncology_reporting_timezone") }}') as appt_made_dttm,
+        from_utc_timestamp(appt_dttm, '{{ var("oncology_reporting_timezone") }}') as appt_dttm,
+        from_utc_timestamp(appt_canc_dttm, '{{ var("oncology_reporting_timezone") }}') as appt_canc_dttm,
+        from_utc_timestamp(signin_dttm, '{{ var("oncology_reporting_timezone") }}') as signin_dttm,
+        from_utc_timestamp(paged_dttm, '{{ var("oncology_reporting_timezone") }}') as paged_dttm,
+        from_utc_timestamp(checkin_dttm, '{{ var("oncology_reporting_timezone") }}') as checkin_dttm,
+        from_utc_timestamp(arvl_list_remove_dttm, '{{ var("oncology_reporting_timezone") }}') as arvl_list_remove_dttm,
+        from_utc_timestamp(roomed_dttm, '{{ var("oncology_reporting_timezone") }}') as roomed_dttm,
+        from_utc_timestamp(first_room_assign_dttm, '{{ var("oncology_reporting_timezone") }}') as first_room_assign_dttm,
+        from_utc_timestamp(phys_enter_dttm, '{{ var("oncology_reporting_timezone") }}') as phys_enter_dttm,
+        from_utc_timestamp(visit_end_dttm, '{{ var("oncology_reporting_timezone") }}') as visit_end_dttm,
+        from_utc_timestamp(checkout_dttm, '{{ var("oncology_reporting_timezone") }}') as checkout_dttm,
+        from_utc_timestamp(birth_date, '{{ var("oncology_reporting_timezone") }}') as birth_date
+
+    from {{ ref('oncology_access_bronze') }}
+),
+
+formatted_access as (
     select
         dept_specialty_name,
         prov_id as epic_provider_id,
@@ -112,11 +151,11 @@ with formatted_access as (
                 derived_status_desc
         ) as row_counts
 
-    from {{ ref('oncology_access_bronze') }}
+    from bronze_eastern
     where excluded_los_code is null
       and (
-          to_date(contact_date) between to_date('{{ var("oncology_access_start_date", "2019-01-01") }}', 'yyyy-MM-dd') and date_sub(current_date(), 1)
-          or to_date(appt_made_dttm) between to_date('{{ var("oncology_access_start_date", "2019-01-01") }}', 'yyyy-MM-dd') and date_sub(current_date(), 1)
+          to_date(contact_date) between to_date('{{ var("oncology_access_start_date", "2019-01-01") }}', 'yyyy-MM-dd') and date_sub(to_date(from_utc_timestamp(current_timestamp(), '{{ var("oncology_reporting_timezone") }}')), 1)
+          or to_date(appt_made_dttm) between to_date('{{ var("oncology_access_start_date", "2019-01-01") }}', 'yyyy-MM-dd') and date_sub(to_date(from_utc_timestamp(current_timestamp(), '{{ var("oncology_reporting_timezone") }}')), 1)
       )
 ),
 
