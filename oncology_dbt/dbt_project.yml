@@ -27,3 +27,4 @@ models:
 vars:
   oncology_access_start_date: '2019-01-01'
   oncology_access_provider_name_regex: '\\[(.*?)\\]'
+  oncology_reporting_timezone: 'America/New_York'

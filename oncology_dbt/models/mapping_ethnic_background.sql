@@ -15,8 +15,8 @@ zc_ethnic_background as (
 final as (
     select
         ethnic_background.pat_id,
-        listagg(zc_ethnic_background.name, '; ') within group (
-            order by ethnic_background.pat_id
+        listagg(distinct zc_ethnic_background.name, '; ') within group (
+            order by zc_ethnic_background.name
         ) as ethnic_background
 
     from ethnic_background
